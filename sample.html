@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>迷宮の漂流者 The Maze of A（体験版）</title>
+<meta name="description" content="異世界を彷徨うゲームブック。サイコロもペンもメモ帳もいりません。">
+<meta property="og:title" content="迷宮の漂流者 The Maze of A ゲームブック：迷宮の漂流者 The Maze of A">
+<meta property="og:description" content="異世界を彷徨うゲームブック。サイコロもペンもメモ帳もいりません。">
+<meta property="og:image" content="https://mipon-pon.github.io/gba/OGP.png">
+<meta property="og:url" content="https://mipon-pon.github.io/gba/">
+<meta name="twitter:card" content="summary_large_image">
+<!-- ファビコンの設定 -->
+<link rel="icon" type="image/png" href="img/favicon.png">
+
+<style>
+/* ===================================================
+🎨 カラーパレット
+=================================================== */
+:root{--bg-body:#12100e; --bg-container:#d2c4aa; --text-main:#1c150d; --header-bg:#beae92; --border-color:#7a6850; --box-bg:#ded3bd; --btn-bg:#b8a688; --btn-hover:#9e8c6e; --highlight-color:#800000; --matia-color:#b83232; --viel-color:#008a5e; --footer-color:#4a3d2e;}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background-color:var(--bg-body); color:var(--text-main); display:flex; justify-content:center; align-items:center; min-height:100vh; transition:background 0.3s, color 0.3s;}
+main{flex:1; display:flex; flex-direction:column; padding:0 12px 12px 12px; overflow-y:auto; gap:1px;}
+footer{text-align:center; font-size:0.5rem; color:var(--footer-color); padding:8px 0 0 0; opacity:0.5;}
+#game-container{width:100%; max-width:420px; height:95vh; max-height:880px; margin:auto; background-color:var(--bg-container); background-image:linear-gradient(to bottom, rgba(255,255,255,0.03), rgba(0,0,0,0.05)); border:2px solid var(--border-color); border-radius:8px; box-shadow:0 10px 30px rgba(0, 0, 0, 0.5); display:flex; flex-direction:column; overflow:hidden; position:relative;}
+
+/* タイトルヘッダー */
+.game-title{background-color:var(--header-bg); padding:12px 15px; text-align:center; border-bottom:1px solid var(--border-color);}
+.game-title h1{font-size:1.1rem; color:var(--text-main); font-family:"Shippori Mincho","游明朝","Yu Mincho","Hiragino Mincho ProN","Times New Roman", serif; font-style:italic; font-weight:bold; cursor:pointer; display:inline-block; transition:opacity 0.2s; letter-spacing:-0.02em;}
+.game-title h1:hover{opacity:0.7;}
+.seal-icon{height:1.4em; width:auto; vertical-align:middle; margin:0 4px;}
+.subtitle-eng{font-family:"Baskerville","Georgia","Times New Roman", serif; font-style:italic; font-size:0.75em; opacity:0.85; letter-spacing:-0.03em;}
+
+/* ステータスバー（本文下） */
+.status-bar{position:relative; padding:0; display:flex; justify-content:space-between; align-items:center; min-height:42px; transition:all 0.3s;}
+.status-bar.ui-hidden{background-color:transparent; border-color:transparent; box-shadow:none;}
+.status-bar.ui-hidden .hp-bar,.status-bar.ui-hidden .btn-map{visibility:hidden; pointer-events:none;}
+.status-bar.ui-hidden::after{content:"✦  ❖  ✦"; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); color:var(--border-color); font-size:0.85rem; letter-spacing:4px; opacity:0.5; font-family:serif;}
+.hp-bar{display:flex; align-items:center; gap:6px;}
+.heart-display{color:#cd0d0d !important; font-family:Arial, sans-serif; font-size:1.1rem; letter-spacing:2px; min-width:80px;}
+.btn-hp-minus, .btn-hp-full{background:var(--btn-bg); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:2px 6px; font-size:0.7rem; cursor:pointer;}
+
+/* 回復回数カウント表示 */
+.recovery-count-display{font-size:0.7rem; color:var(--footer-color); font-family:monospace, serif; margin-left:2px; cursor:pointer; user-select:none;}
+.btn-map{background:#675a0d; color:#fff; border:none; border-radius:4px; padding:4px 10px; font-weight:bold; font-size:0.8rem; cursor:pointer;}
+.btn-map:disabled{background:var(--border-color); color:var(--footer-color); cursor:not-allowed;}
+.paragraph{display:none; flex-direction:column; gap:8px; flex:1;}
+.paragraph.active{display:flex;}
+
+/* 本文テキストエリア（外枠） */
+.paged-text-container{position:relative; background-color:var(--box-bg); background-image:linear-gradient(to bottom, rgba(122, 104, 80, 0.12) 1px, transparent 1px); background-size:100% 2.4rem; border-radius:6px; padding:15px 42px; border:1px solid var(--border-color); flex:1; display:flex; flex-direction:column; justify-content:space-between; box-shadow:inset 0 1px 3px rgba(0,0,0,0.1); overflow:hidden;}
+.paged-text-container::before{content:""; position:absolute; top:0; left:0; width:100%; height:100%; background-image:url('img/pen.svg'); background-position:center center; background-repeat:no-repeat; background-size:75%; opacity:0.15; pointer-events:none; z-index:0;}
+.paged-text-container > *{position:relative; z-index:1; }
+.paged-text-container .page-content-wrapper{display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important; gap:16px !important; transition:transform 0.3s ease-in-out !important; width:100%; flex:1;}
+
+/* 各ページのコンテンツ枠 */
+.page-content{display:block !important; flex:0 0 100% !important; box-sizing:border-box; line-height:1.4; font-size:0.85rem; opacity:0.35; transition:opacity 0.3s ease; pointer-events:none;}
+.page-content p{padding-bottom:1.5em;}
+.page-content p.last{padding-bottom:0em;}
+.page-content.active{opacity:1 !important; pointer-events:auto !important;}
+
+/* 左右余白の丸矢印アイコン */
+.page-side-arrow{position:absolute; top:45%; transform:translateY(-50%); z-index:10; width:20px; height:20px; border-radius:50%; background-color:var(--text-main); color:var(--box-bg); border:1px solid var(--border-color); display:flex; align-items:center; justify-content:center; font-size:0.65rem; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.2); transition:opacity 0.25s ease, transform 0.15s ease; opacity:0.25;}
+.page-side-arrow.active-arrow{opacity:0.85;}
+.page-side-arrow:active{transform:translateY(-50%) scale(0.92);}
+.page-side-arrow.left-arrow{left:6px;}
+.page-side-arrow.right-arrow{right:6px;}
+
+/* 下部コントロールエリア */
+.page-controls{display:flex; justify-content:space-between; align-items:center; margin-top:15px; padding-top:8px; border-top:1px dashed var(--border-color); }
+.page-indicator{font-size:0.8rem; color:var(--footer-color); }
+.page-arrow{font-size:0.7rem; opacity:0.6; }
+.btn-page{background:var(--btn-bg); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:4px 10px; font-size:0.8rem; cursor:pointer; }
+.btn-page:disabled{opacity:0.3; cursor:default; }
+
+@keyframes nudgeLeft{
+0%, 100%{transform:translateX(0); }
+50%{transform:translateX(-2.5px); }
+}
+@keyframes nudgeRight{
+0%, 100%{transform:translateX(0); }
+50%{transform:translateX(2.5px); }
+}
+.btn-page.glow-prev .page-arrow{display:inline-block; animation:nudgeLeft 1.2s ease-in-out infinite;}
+.btn-page.glow-next .page-arrow{display:inline-block; animation:nudgeRight 1.2s ease-in-out infinite;}
+
+/* スマホ用 */
+.sumaho{background-color:rgba(0,0,0,0.06); border:1px solid var(--border-color); border-radius:6px; padding:10px; margin:8px 0; box-shadow:inset 0 1px 3px rgba(0,0,0,0.08);}
+.sumaho p{margin-bottom:0.6em; line-height:1.5; font-size:0.9rem;}
+.sumaho p:last-child{margin-bottom:0;}
+.sumaho p.sumaho-title{text-align:center; font-weight:bold; color:var(--highlight-color); border-bottom:1px dashed var(--border-color); padding-bottom:4px; margin-bottom:8px; font-size:0.95rem;}
+.sumaho .highlight{color:var(--highlight-color);}
+
+.inline-icon{display:inline-block; width:1.75em; height:1.75em; vertical-align:-0.4em; margin-right:0.2em;}
+
+/* 選択肢ボタン */
+.choices-container{display:flex; flex-direction:column; gap:4px;}
+.btn-choice{display:flex; justify-content:space-between; align-items:center; width:100%; background:linear-gradient(to bottom, #f9f5ed, #e6dcce); border:1px solid #c2b298; box-shadow:0 1px 2px rgba(0,0,0,0.05); border-radius:6px; padding:8px 16px; text-align:left; font-size:0.8rem; cursor:pointer; box-sizing:border-box; transition:background 0.2s, transform 0.1s; color:var(--text-main);}
+.btn-choice:hover{background:linear-gradient(to bottom, #f0e6d6, #d5c4a7);}
+.choice-text{display:flex; align-items:center; gap:8px;}
+.choice-arrow{flex-shrink:0; font-size:0.75rem; opacity:0.6;}
+
+/* フラグエリア */
+.flag-section{padding:0 2px;}
+.flag-grid{display:grid; grid-template-columns:repeat(6, 1fr); gap:4px;}
+.flag-item{display:flex; align-items:center; justify-content:center; background:var(--box-bg); border:1px solid var(--border-color); border-radius:4px; padding:2px; font-size:0.5rem; cursor:pointer; user-select:none;}
+.flag-item input{display:none;}
+.flag-item.checked{background:var(--highlight-color); color:#fff; font-weight:bold; border-color:var(--highlight-color);}
+
+/* しおりバー */
+.bookmark-bar{display:flex; justify-content:center; gap:8px;}
+.bookmark-bar a{text-decoration:none; font-size:0.9rem; outline:none; opacity:0.45; transition:opacity 0.2s;}
+.bookmark-bar a:hover{opacity:1.0;}
+.bookmark-alt-1{color:#8c4a32;}
+.bookmark-alt-2{color:#5a3020;}
+
+.modal-overlay{position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0, 0, 0, 0.75); display:none; justify-content:center; align-items:center; z-index:100; padding:20px;}
+.modal-overlay.active{display:flex;}
+.modal-content{background:var(--bg-container); border:2px solid var(--border-color); border-radius:10px; padding:20px; width:100%; max-width:340px; text-align:center;}
+.btn-inline{background:var(--btn-bg); color:var(--text-main); border:1px solid var(--border-color); border-radius:6px; padding:6px 14px; font-size:0.85rem; cursor:pointer;}
+
+/* GAMEOVERモーダル */
+#gameover-modal{z-index:999; background:rgba(20, 10, 10, 0.85); opacity:0; transition:opacity 0.6s ease; pointer-events:none;}
+#gameover-modal.active{opacity:1; pointer-events:auto;}
+#gameover-modal h2{color:#b83232; font-size:1.6rem; font-family:"Baskerville","Georgia","游明朝","Yu Mincho","Times New Roman",serif; font-style:italic; font-weight:bold; letter-spacing:1px; margin-bottom:15px;}
+#gameover-modal p{line-height:1.6; font-size:0.9rem; margin-bottom:20px;}
+.btn-gameover-restart{background:linear-gradient(to bottom, #c0392b, #962d22); color:#fff; border:1px solid #78231a; border-bottom:3px solid #521812; border-radius:6px; padding:10px 20px; font-weight:bold; font-size:0.95rem; cursor:pointer; width:100%;}
+
+/* バッドエンド用 */
+#game-container.badend-mode{background-color:#1a0505 !important; background-image:linear-gradient(to bottom, rgba(120, 0, 0, 0.15), rgba(0, 0, 0, 0.85)) !important; border-color:#732222 !important;}
+#game-container.badend-mode .paged-text-container{background-color:#241414 !important; border-color:#732222 !important;}
+#game-container.badend-mode .page-content{color:#ebdcd5 !important;}
+#game-container.badend-mode .game-title{background-color:#2b0f0f !important; border-color:#732222 !important;}
+#game-container.badend-mode .game-title h1{color:#ffcccc !important;}
+#game-container.badend-mode .inline-icon{filter:invert(1) brightness(2);}
+#game-container.badend-mode .btn-choice{background:linear-gradient(to bottom, #3b1d1d, #261212) !important; border-color:#732b2b !important; color:#f0d8d8 !important;}
+.page-content p.badend-title{text-align:center; font-style:italic; font-size:1.1rem; font-weight:bold; color:#ff6b6b; margin:1em 0 0.5em 0; padding:0.6em 0; border-top:1px solid rgba(184, 50, 50, 0.5); border-bottom:1px solid rgba(184, 50, 50, 0.5); line-height:1.4; letter-spacing:0.05em;}
+
+/* アブの救済システム用CSS */
+[id^="abu-rescue-container"]{margin-top:15px; width:100%; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+.abu-fly-wrapper{display:inline-flex; justify-content:center; align-items:center; gap:16px; margin:0 auto; width:auto;}
+.abu-flying{width:22px; height:auto; cursor:pointer; display:inline-block; margin:0 auto; filter:brightness(0) invert(1); animation:abuPulseSize 2s ease-in-out infinite; transition:transform 0.3s ease;}
+.abu-flying.stopped{animation:none; transform:translate(0, 0) scale(1); filter:brightness(0) invert(1);}
+@keyframes abuPulseSize{0%, 100%{transform:scale(0.88); opacity:0.9;} 50%{transform:scale(1.22); opacity:1;}}
+.abu-hint-arrow{font-size:0.85rem; color:#ffffff; opacity:0.7; pointer-events:none; display:inline-block;}
+.abu-slide-down{margin-top:10px; width:100%;}
+.abu-message{font-size:0.85rem; color:#d6c6b2; margin-bottom:8px; text-align:center; font-style:italic;}
+.btn-abu-back{background-color:#3b2222; border:1px solid #7a4f4f; color:#f5e6d3; margin-top:5px;}
+
+/* マップテーブル */
+.fortress-map{width:90%; max-width:320px; margin:15px auto; border-collapse:collapse; background-color:var(--box-bg);}
+.fortress-map .floor-label{width:45px; background-color:var(--header-bg); color:var(--text-main); border:1px solid var(--border-color); font-family:serif; font-weight:bold; font-size:0.9rem; text-align:center; padding:8px 4px;}
+.fortress-map .room-cell{border:1px solid var(--border-color); padding:10px 6px; text-align:center; font-size:0.85rem; color:var(--text-main); background-color:var(--bg-container);}
+
+/* 演出用 */
+#game-container.effect-whiteout{animation:whiteoutAnim 0.6s ease forwards;}
+@keyframes whiteoutAnim{0%{filter:brightness(1);} 50%{filter:brightness(3);} 100%{filter:brightness(1);}}
+#game-container.effect-blackout{animation:blackoutAnim 0.6s ease forwards;}
+@keyframes blackoutAnim{0%{filter:brightness(1);} 50%{filter:brightness(0);} 100%{filter:brightness(0);}}
+#game-container.effect-shake{animation:windowShake 0.4s ease-in-out;}
+@keyframes windowShake{0%,100%{transform:translate(0, 0);} 20%{transform:translate(-6px, 4px);} 40%{transform:translate(6px, -4px);} 60%{transform:translate(-4px, -2px);} 80%{transform:translate(4px, 2px);}}
+
+/* テキスト装飾セット */
+.highlight{color:var(--highlight-color); font-weight:bold;}
+.highlight-s{color:var(--highlight-color);}
+.italic-text{font-size:0.8rem; font-style:italic; opacity:0.9;}
+.italic-text-n{font-style:italic; opacity:0.9;}
+.bold-text{font-weight:bold;}
+.matia{color:var(--matia-color); font-weight:bold;}
+.viel{color:var(--viel-color); font-weight:bold;}
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+<div id="game-container">
+	<div class="game-title">
+		❖&nbsp;<h1 onclick="resetAllFlagsAndGoHome()">迷宮の漂流者&nbsp;<img src="img/stamp.svg" alt="スタンプ" class="seal-icon">&nbsp;<span class="subtitle-eng">The Maze of A</span></h1>&nbsp;❖
+	</div>
+
+	<main>
+<!-- しおりバー（体験版は第0章・第1章のみ） -->
+		<div class="bookmark-bar">
+			<a href="javascript:void(0)" onclick="resetAllFlagsAndGoHome()" class="bookmark-alt-1" title="第0章へ">✦</a>
+			<a href="javascript:void(0)" onclick="goToBookmark('p-1-01')" class="bookmark-alt-2" title="第1章へ">✦</a>
+		</div>
+
+<!-- 0章 -->
+		<section class="paragraph active" id="p-0" data-chapter="0" data-allow-map="false">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>あなたは今、見知らぬ空間に横たわっている。</p>
+<p>平衡感覚が狂っているせいなのか、横たわっているというのに世界がうねりを上げ、大きく回転している感覚が常にあなたを支配している。</p>
+<p>徐々に覚醒する意識と共に、あなたはゆっくりと瞼を開いた。</p>
+<p>――ここは、どこだろう？</p>
+<p class="last">あなたの身体は全身が酷く強張っており、身体を動かす度に悲鳴をあげる。<br>どれぐらい長い時間横になっていたのか、見当もつかない。</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-0-01')">
+				<span class="choice-text">周囲を見渡す</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-0-01" data-chapter="0" data-allow-map="false">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>不気味な程静かで暗い部屋だ。<br>じめっと湿り気を帯びた堅牢な石造りの床と壁に、片腕を伸ばした先には身を横たえる質素なベッドがある。</p>
+<p class="last">正面には、太い金属製の棒の様な物が幾本も埋め込まれた障壁がある。<br>推測するに、ここはどうやら牢獄の様だ。</p>
+<p>石造りの牢獄に何故自分がいるのか、全く心当たりがない。</p>
+<p>そして、恐ろしい事に気が付く。</p>
+<p class="last">記憶が、ない――</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-0-02')">
+				<span class="choice-text">自分を調べる</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+			<button class="btn-choice" onclick="goToParagraph('p-0-03')">
+				<span class="choice-text">石の壁を昇る</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-0-02" data-chapter="0" data-allow-map="false">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>焦燥感に駆られたあなたは、慌てて自身を探り始める。</p>
+<p>白い五分袖のシャツにタイトなチノパン。シンプルなスニーカーという至って質素な恰好で、鞄などは特に身に着けていない。</p>
+<p>髪は短めに切り揃えられ、眼鏡や腕時計など装身具の類は一切身に着けていない。</p>
+<p>ふと、違和感を覚えチノパンのポケットをまさぐると固い何かが入っていた。<br>それはスマートフォンであった。</p>
+<p class="last">あなたは現在スマホと簡素な衣服以外、何も有していない事に気が付く。<br>大粒の冷たい汗が、頬を伝った。</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-0-03')">
+				<span class="choice-text">石の壁を昇る</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+			<button class="btn-choice" onclick="goToParagraph('p-0-04')">
+				<span class="choice-text">スマホを開く</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-0-03" data-chapter="0" data-allow-map="false">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>周囲を観察すると、牢獄の壁はゴツゴツとした荒い石組みで出来ている事に気づく。</p>
+<p>これが映画やゲームなら、主人公は易々と石壁を登り、天井の通気口などから脱出するものだ。</p>
+<p>自分にも出来るかもしれない。<br>あなたは藁にもすがる思いで、壁の凹凸に指をかける。</p>
+<p>爪先をわずかな窪みに引っかけて身体を数センチ押し上げてみたものの、指先にかかる体重に腕が悲鳴をあげ始める。</p>
+<p class="last">もし上っている途中で手が滑り、固い石の床へ落下したら骨折どころでは済まないだろう。<br>恐怖と疲労で膝が震え出し、あなたは壁を上る事を諦めた。</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-0-02')">
+				<span class="choice-text">自分を調べる</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-0-04" data-chapter="0" data-allow-map="false">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>薄暗い灰色の闇が支配する牢獄であなたが唯一縋れる物、それはスマホただ一つであった。</p>
+<p>暗闇の中ぼんやりと光る液晶画面にあなたは少し安堵し、画面に指を押し当てた。<br>指紋認証によりロックが解除され、スマホが立ち上がる。</p>
+<p>何かしら自分の記憶に繋がる事柄があるかもしれない…</p>
+<p>そんなあなたの期待を裏切るかのごとく、ホーム画面には殆ど何も無かった。</p>
+<p class="last">時刻表示もバッテリー表示も電波表示も通知も何も無く、真っ黒の画面の中央には、たった一つだけアプリアイコンが置かれている。</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-0-05')">
+				<span class="choice-text">アイコンをタップする</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-0-05" data-chapter="0" data-allow-map="false">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p><span class="italic-text"><img src="img/horsefly.svg" class="inline-icon">『へへっ、お目覚めでヤンスか』</span></p>
+<p>アイコンをタップしたと同時に、妙に甲高い何者かの声が石牢に響いた。<br>周囲を見回すが、暗い牢獄の中には誰もいない。</p>
+<p><span class="italic-text"><img src="img/horsefly.svg" class="inline-icon">『お困りのようでヤンスね』</span></p>
+<p>声が近づいてくると同時に、小さな羽音が聞こえて来た。<br>あなたが暗闇にぼんやりと捉えたのは、自身に近づく小さな羽虫の姿であった。</p>
+<p>――羽虫に、話しかけられている。</p>
+<p class="last">虫の声など判る筈もないのに、これは確実に目の前の羽虫が話しかけているのだと、あなたの直感は認知している。</p>
+			</div>
+			<div class="page-content" data-page="2">
+<p>薄暗い部屋の中、謎の羽虫と共に閉じ込められた自分。<br>突然の出来事にあなたは言葉を失い、立ち尽くしている。</p>
+<p>耳障りな羽音をたて、目の前の羽虫は八の字を書いて滑空しだす。<br>顔をかすめて滑空する羽虫の様子に、あなたはだんだんと不快感を覚えてきた。</p>
+<p><span class="italic-text"><img src="img/horsefly.svg" class="inline-icon">『もしお困りなら、オイラがお助けするでヤンスよ？』</span></p>
+<p class="last">羽虫の声が耳元で響く。<br>妙にざらざらした甲高い響きに、あなたの苛立ちは増す一方だ。</p>
+			</div>
+			<div class="page-controls">
+				<button class="btn-page btn-prev" onclick="changePage(this, -1)"><span class="page-arrow">◀</span> 前へ</button>
+				<span class="page-indicator">1/2</span>
+				<button class="btn-page btn-next" onclick="changePage(this, 1)">次へ <span class="page-arrow">▶</span></button>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-0-06')">
+				<span class="choice-text">虫の話を聞く</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+			<button class="btn-choice" onclick="goToBadEnd('badend-01', 'effect-blackout', 600, 'p-0-05')">
+				<span class="choice-text">虫を無視する</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-0-06" data-chapter="0" data-allow-map="false">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p><img src="img/horsefly.svg" class="inline-icon"><span class="italic-text">『悪い話じゃないと思うスよ？』</span></p>
+<p>羽虫はあなたの顔の前でホバリングしながら小さく囁く。</p>
+<p>虫の羽音だけが静かに響くこの牢獄。今のあなたに出来る事は、目の前の羽虫の話を信じる以外に無さそうだ。</p>
+<p>あなたは大きく頷き、羽虫を見た。<br>羽虫はスマホの液晶画面に止まると、前足をこすり合わせ始めた。</p>
+<p class="last"><span class="italic-text"><img src="img/horsefly.svg" class="inline-icon">『オイラがあんたを助けるには、この光る板と合体する必要があるンス。<br>その為に…ほんのちょっとばかり欲しい物があるんスが、くれるでヤンス？』</span></p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-0-07')">
+				<span class="choice-text">何が欲しいのか聞く</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+			<button class="btn-choice" onclick="goToBadEnd('badend-01', 'effect-blackout', 600, 'p-0-06')">
+				<span class="choice-text">虫を無視する</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-0-07" data-chapter="0" data-allow-map="false">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p><span class="italic-text"><img src="img/horsefly.svg" class="inline-icon">『必要なのは、ほんのちょっとばかりの血』</span></p>
+<p>羽虫はそう言うと、あなたの指先に静かに止まった。<br>直後、細いキリで突かれた様な鋭痛が身体を走る。その強い痛みにあなたは思わず手を引いてしまう。</p>
+<p>持っていたスマホを落としそうになり、あなたは慌てて手を伸ばした。<br>しかしスマホは床に落ちる事なく、不思議な力で宙に浮いたままとなっている。</p>
+<p><span class="italic-text"><img src="img/horsefly.svg" class="inline-icon">『あんたはオイラに力をくれた』</span></p>
+<p>スマホと羽虫はぼんやりと光を放ち、共に宙を浮遊している。<br>そういうと羽虫はゆっくりとスマホ画面に吸い込まれていく。</p>
+<p><span class="italic-text"><img src="img/horsefly.svg" class="inline-icon">『オイラがこれを使って、あんたをお助けするっス』</span></p>
+<p>羽虫の姿は完全にスマホ画面に吸い込まれた。</p>
+<p><span class="italic-text"><img src="img/horsefly.svg" class="inline-icon">『さあ、ここから脱出するでヤンス…』</span></p>
+<p>羽虫の声はだんだんと小さくなり、やがて聞こえなくなった。<br>と、同時にスマホのアプリが起動した。<br>いくつかの表示とウィンドウが開き、先程までの無機質な画面からアプリが立ち上がった状態へと変化する。</p>
+<p class="last" align="center"><span class="highlight">≪女神のスマホを 手に入れた！≫</span></p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-0-08')">
+				<span class="choice-text">スマホを起動する</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-0-08" data-chapter="0" data-allow-map="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>アプリが立ち上がり、無機質な効果音と共に画面へメッセージが表示された。</p>
+<p><span class="bold-text italic-text-n">『私は、女神の使いです。これよりあなたを出口へとナビゲーションします』</span></p>
+				<div class="sumaho">
+<p class="sumaho-title">女神のスマホ 機能説明</p>
+<p><span class="highlight">【1.マップ機能】</span><br>[🗺️ MAP] ボタンを押すと、現在のフロアを確認出来ます。</p>
+<p><span class="highlight">【2.体力の表示】</span><br>ハートマーク ♥♥♥は、あなたの生命力を表します。</p>
+<p class="last"><span class="highlight">【3.体力の補充】</span><br>体力が減った場合は、いつでも [<span class="bold-text">＜補充＞</span>] ボタンを押す事で全回復出来ます。<br><span class="italic-text">※こまめな回復をおすすめします</span></p>
+				</div>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraphWithEffect('p-1', 'effect-whiteout', 600)">
+				<span class="choice-text">＜補充＞ボタンを押す</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-1" data-chapter="1" data-allow-map="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>あなたは試しに<span class="bold-text">＜補充＞</span>ボタンを押してみた。</p>
+<p>押すと同時に、それまでどこか気怠く重かった身体が少しスッキリした様な感覚を覚える。</p>
+<p class="last">スマホの説明通り、確かに体力が全回復した様だ。</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-1-00')">
+				<span class="choice-text">スマホをしまう</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+<!-- BAD END-01 狂気の彷徨人 -->
+		<section class="paragraph" id="badend-01" data-chapter="0" data-allow-map="false" data-badend="true">
+		<div class="paged-text-container">
+				<div class="page-content active" data-page="1">
+<p>あなたはまとわりつく羽虫を無視し、ベッドに腰かけた。<br>記憶の無い自分が今後どうしたらいいか考えるべく、瞳を閉じる。</p>
+<p>と、急に激痛が腕に走った。<br>無視する事にした例の羽虫が、自分を刺したのである！</p>
+<p>灼熱の焼き印を押しつけられた様な痛みにあなたは絶叫し、腕を振り回した！<br>やがて激しく耐えがたき痛みが全身を襲い、あなたは悶絶しながら壁に身体をぶつけ、そこらじゅうを転がり回り出す。</p>
+<p><span class="italic-text-n">な ぜ ？ な ぜ ？ ナ ゼ ？</span></p>
+<p>頭をぐるぐると回る疑念。しかし、この空間にあなたの問いかけに答える者は何一つ存在していない。</p>
+<p class="last">記憶を失い、正気をも失ったあなたの絶叫だけが牢獄内にむなしく響いた…</p>
+<p class="badend-title">BAD END&nbsp;<span style="font-size: 0.9em; font-weight: normal;">狂気の彷徨人</span>&nbsp;<img src="img/horsefly.svg" class="inline-icon"></p>
+				</div>
+		</div>
+		<div class="choices-container">
+				<button class="btn-choice" onclick="resetAllFlagsAndGoHome()">
+						<span class="choice-text">初めからやり直す</span>
+						<span class="choice-arrow">▶</span>
+				</button>
+				<div id="abu-rescue-container-01" style="margin-top: 15px;">
+					<div class="abu-fly-wrapper">
+						<span class="abu-hint-arrow left">→</span>
+						<img src="img/horsefly.svg" alt="アブ" id="abu-icon-01" class="abu-flying" title="触ると……？">
+						<span class="abu-hint-arrow right">←</span>
+					</div>
+					<div id="abu-dialogue-01" class="abu-slide-down" style="display: none;">
+						<p class="abu-message">『へへっ、一つ前に戻るでヤンスか？』</p>
+						<button class="btn-choice btn-abu-back" onclick="abuGoBackFromBadEnd()">
+							<span class="choice-text">一つ前の選択肢に戻る</span>
+							<span class="choice-arrow">▶</span>
+						</button>
+					</div>
+				</div>
+		</div>
+		</section>
+
+<!-- 1章 -->
+		<section class="paragraph" id="p-1-00" data-chapter="1" data-allow-map="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>あなたは今、暗闇に支配された石作りの牢獄にいる。</p>
+<p>手元のスマホは掌の中でほのかに光り、この建物と思わしき場所の簡素な地図と、己の体力を表示している。</p>
+<p>地図を見るに、現在あなたがいる石の牢獄は、どうやらこの建物の最上階に位置している様だ。</p>
+<p class="last">このまま牢獄に留まるか、脱出を試みるか。<br>あなたは行動を起こしてもいいし、留まってもいい。</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-1-01')">
+				<span class="choice-text">ベッドに寝転がる</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+			<button class="btn-choice" onclick="goToParagraph('p-1-02')">
+				<span class="choice-text">鉄格子に近づく</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-1-01" data-chapter="1" data-allow-map="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>カビ臭く質素で湿り気を帯びた、お世辞にも快適とは言い難い粗末なベッドだ。</p>
+<p>窓も何もないフロアだが、部屋の隅には先端が光る木の棒が床の穴に刺さっており、ぼんやりと室内を照らしている。</p>
+<p>あなたの知識ではその棒がどの様な技術で光っているのか、説明が出来ない。</p>
+<p class="last">寝転がったまま周囲を見ると、頑丈な鉄の枷が壁面に直接埋め込まれていた。</p>
+			</div>
+			<div class="page-content" data-page="2">
+<p>湿った重い空気が充満する牢獄の中で、鉄の枷は鋭い光を放ちその存在を強く主張している。</p>
+<p>さっき刺された指の痛みと、記憶が無い事への不安。</p>
+<p>そして今も続く平衡感覚の違和感で、あなたの身体は疲弊に悲鳴を上げている。</p>
+<p class="last">この先、どうやってこの牢獄を脱出したら良いのだろうか？</p>
+			</div>
+			<div class="page-controls">
+				<button class="btn-page btn-prev" onclick="changePage(this, -1)"><span class="page-arrow">◀</span> 前へ</button>
+				<span class="page-indicator">1/2</span>
+				<button class="btn-page btn-next" onclick="changePage(this, 1)">次へ <span class="page-arrow">▶</span></button>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToBadEnd('badend-02', 'effect-blackout', 600, 'p-1-01')">
+				<span class="choice-text">そのまま寝る</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+			<button class="btn-choice" onclick="goToParagraph('p-1-03')">
+				<span class="choice-text">鉄格子に近づく</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-1-02" data-chapter="1" data-allow-map="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>今の自分が出来る事は、状況を把握する事である。</p>
+<p>部屋の正面には太い鉄柱が等間隔に並ぶ巨大な格子が立ち塞がっている。<br>鉄格子の右隅には扉が据え付けられていた。</p>
+<p>当然ながら、扉には堅牢な鍵が施されており、手で押してみてもびくともしない。</p>
+<p>部屋の隅に刺さった光る木の棒を手に取ると、あなたは鉄格子を詳しく観察した。</p>
+<p class="last">目の前の鉄格子は、縦と横の鉄棒が幾重にも交差した格子状に組まれており、狭くて頭は通らない。</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToBadEnd('badend-02', 'effect-blackout', 600, 'p-1-02')">
+				<span class="choice-text">そのまま寝る</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+			<button class="btn-choice" onclick="goToParagraphWithEffect('p-1-03', 'effect-shake', 600)">
+				<span class="choice-text">鉄格子を揺らす</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-1-03" data-chapter="1" data-allow-map="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>目の前の鉄格子の扉に手をかけてみた。<br>鉄格子の太さは、握って揺らすのにちょうど良い直径である。</p>
+<p>力を込めて揺すってみる。不快な大きい金属音がフロア中に響いた。</p>
+<p>己が置かれた理不尽な境遇に対する憤りに身を任せ、あなたは扉を揺すり続ける。</p>
+<p class="last"><span class="bold-text">ガチャッ！ ガチャン！</span><br><span class="highlight-s italic-text">※体力を 1 失った！＜♥を1つ 減らしてください＞</span></p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToBadEnd('badend-02', 'effect-blackout', 600, 'p-1-03')">
+				<span class="choice-text">諦めて横になる</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+			<button class="btn-choice" onclick="goToParagraphWithEffect('p-1-04', 'effect-shake', 600)">
+				<span class="choice-text">もう一度鉄格子を揺らす</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-1-04" data-chapter="1" data-allow-map="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>血豆が出来ても、あなたは扉を揺すり続けた。<br>激しい金属音が室内に鳴り響く。</p>
+<p>掌が擦り切れ、血豆が潰れる。灼ける様な激痛が走っても、あなたは大声をあげながら、鉄格子を揺さぶる手を止められなかった。<br>今の自分に出来る悪あがきは、この扉を鳴らす以外にないからだ。</p>
+<p><span class="bold-text">ガチャッ！ ガチャン！</span><br><span class="highlight-s italic-text">※体力を 1 失った！＜♥を1つ 減らしてください＞</span></p>
+<p>――何十回めの揺さぶりののち、あなたの耳は小さな変化を捉えた。<br>自分が奏でる音と、別の音が遠くから聞こえてきたではないか。</p>
+<p class="last">その音の主は果たして幸運の担い手か、それとも凶兆か…</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-1-05')">
+				<span class="choice-text">耳を澄ます</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-1-05" data-chapter="1" data-allow-map="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p><span class="matia">「――ねぇ！やっぱり何か聞こえるわっ！」</span><br>
+<span class="viel">「――そうかぁ？」</span></p>
+<p>暗闇に飲まれている通路の彼方から、かすかに声が聞こえてきた。ハキハキした女性の声と、少年とおぼしき声だ。</p>
+<p>あなたは扉を再び揺すって金属音を発し、声の主らに自分の存在をアピールする。</p>
+<p><span class="matia">「こっち！こっちよ！」</span></p>
+<p>パタパタと駆ける足音と、響く声。やがて闇を切り裂き、あなたの目の前に二人の人物が現れた。</p>
+<p class="last"><span class="matia">「ほらぁ！やっぱり誰かいたじゃない！」</span><br><span class="viel">「本当だ」</span></p>
+			</div>
+			<div class="page-content" data-page="2">
+<p>鉄格子を挟んで、あなたの目の前に二人の人物が立ち並んだ。<br>あなたの目に映る両人は、いわゆるファンタジー世界の職業である女戦士や魔法使いに見える。</p>
+<p class="last">眼前に並び立つ両人は、自分とは全く異なる様相をしていた。</p>
+<p>一人は、すらりとした長身と美しい姿勢が目を引く少女で、もう一人は少年の様である。</p>
+<p>長い金髪をなびかせる少女は、真紅の軽鎧を纏い、手には細身の長剣を携えている。<br>隣の少年はつば広の三角帽と、厚手で深緑のマントを身に着け、手には長い杖を持っている。</p>
+<p class="last"><span class="matia">「あなた、悪い人？」</span></p>
+			</div>
+			<div class="page-controls">
+				<button class="btn-page btn-prev" onclick="changePage(this, -1)"><span class="page-arrow">◀</span> 前へ</button>
+				<span class="page-indicator">1/2</span>
+				<button class="btn-page btn-next" onclick="changePage(this, 1)">次へ <span class="page-arrow">▶</span></button>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-1-06')">
+				<span class="choice-text">悪人ではないと告げる</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-1-06" data-chapter="1" data-allow-map="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>軽く首をかしげた金髪の女戦士が、あなたに声をかける。<br>大きく手を振り、自分は悪人ではないと主張するあなたを見て、女戦士はにっこりと笑った。</p>
+<p><span class="matia">「…ねぇ、これ壊せる？」</span><br>
+<span class="viel">「うーん…どうかな」</span></p>
+<p>女戦士は、隣に立つ少年魔法使いに声をかけた。少年魔法使いは帽子の影からしげしげと鉄格子を眺める。</p>
+<p><span class="viel">「焼き壊す方が早いけど、危ないかもな」</span><br>
+<span class="matia">「魔法かけてもらったら、私、切れるけど？」</span></p>
+<p class="last">二人は何やら相談を始めた。<br>漏れ聞こえる会話を聞くに、どうやら鉄格子を破壊してここから出してくれるつもりの様だ。</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-1-07')">
+				<span class="choice-text">鉄格子を焼き壊す</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+			<button class="btn-choice" onclick="goToParagraph('p-1-08')">
+				<span class="choice-text">鉄格子を切り裂く</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-1-07" data-chapter="1" data-allow-map="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p><span class="viel">「下がって！」</span></p>
+<p>少年魔法使いは、隣に並び立つ少女とあなたに警告を発した。<br>その声に促されたあなたは、牢獄の一番奥へと急いで移動する。</p>
+<p>少年が構えた杖が眩しい光を放つと、何もない空間に突如として大きな火球が現れた。</p>
+<p><span class="viel">「――ファイアボール！」</span></p>
+<p>杖の先端から放たれた灼熱の火球は、鉄格子へと向けられた。</p>
+<p>浮遊する巨大な熱の塊はゆっくりと鉄格子を侵食し、大きな穴を穿つ。</p>
+<p>と、同時に牢獄内に煙が発生し、身を焦がす様な強い熱と風がたちまち牢獄に満ち、瞬時にあなたを襲った！<br><span class="highlight-s italic-text">※体力を 1 失った！＜♥を1つ 減らしてください＞</span></p>
+<p><span class="viel">「出て！」</span></p>
+<p class="last">少年魔法使いが伸べる手を掴む為、あなたは焼けただれた鉄格子の穴を突っ切り、牢獄の外へと跳び出した！</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-sample-end')">
+				<span class="choice-text">体験版はここまで（案内へ）</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+			<button class="btn-choice" onclick="resetAllFlagsAndGoHome()">
+				<span class="choice-text">初めからやり直す</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+		<section class="paragraph" id="p-1-08" data-chapter="1" data-allow-map="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p><span class="matia">「行くわよーっ！」</span></p>
+<p>少女は長剣を構えた。それと同時に少年が杖を天に向けると杖が光を放つ。</p>
+<p>少年が輝く杖を少女へ向けると、煌めく赤い輝きが少女の身体を包みこんだ。<br>大きく息を吸った少女が、姿勢を整える。</p>
+<p><span class="matia">「――ハアッ！」</span></p>
+<p>輝きを纏った少女が掛け声と共に長剣を振りかぶり、鉄格子を素早く二度薙ぐ。<br>同時に鋭い光が牢獄を走り、斜めに切られた鉄格子が激しい音を立て、石床に落ちた。</p>
+<p><span class="matia">「これで出られるわねっ！」</span></p>
+<p>剣を収めた少女はあなたに手を差し伸べると、ウィンクを投げかけた。</p>
+<p class="last">幾本の太い鉄格子をいともたやすく切断する少女の剣技とパワーにあなたは感嘆のため息を発し、牢獄を脱した。</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="goToParagraph('p-sample-end')">
+				<span class="choice-text">体験版はここまで（案内へ）</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+			<button class="btn-choice" onclick="resetAllFlagsAndGoHome()">
+				<span class="choice-text">初めからやり直す</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+<!-- 体験版終了案内 -->
+		<section class="paragraph" id="p-sample-end" data-chapter="1" data-allow-map="false">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p align="center"><span class="highlight">≪体験版はここまでです≫</span></p>
+<p>無事に牢獄を脱出したあなたとマティア、ヴィール。</p>
+<p>この先の迷宮探索、狂乱のキメラや苦悶の蟲樹との戦い、歪んだ空間の謎、そして複数のエンディングは本編でお楽しみいただけます。</p>
+<p class="last">本編はBOOTHにて配信中です。</p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="resetAllFlagsAndGoHome()">
+				<span class="choice-text">初めからやり直す</span>
+				<span class="choice-arrow">▶</span>
+			</button>
+		</div>
+		</section>
+
+<!-- BAD END-02 喪心の眠り人 -->
+		<section class="paragraph" id="badend-02" data-chapter="0" data-allow-map="false" data-badend="true">
+		<div class="paged-text-container">
+			<div class="page-content active" data-page="1">
+<p>あなたは暗く湿ったベッドに横たわる事にした。<br>暗闇に覆われた高い天井は、いくら目を凝らしても頂点は窺い知る事は出来ない。</p>
+<p>――一切、何も思いつかない。</p>
+<p>あなたは今、自分がいかに無力で非力で凡庸な人間である事を痛感している。<br>牢獄を脱出する方法など何一つ思い浮かばず、自分の荒い息のみが聞こえる沈黙の空間。<br>このまま丸まってやり過ごすしかなさそうだ。</p>
+<p>やがて、意識が遠のいていく。</p>
+<p>――何も出来ない、囚われの存在。</p>
+<p class="last">記憶を失い、やる気も生気をも失ってしまい、あなたは諦めの気持ちでその瞼を閉じた…</p>
+<p class="badend-title">BAD END&nbsp;<span style="font-size: 0.9em; font-weight: normal;">喪心の眠り人</span>&nbsp;<img src="img/bed.svg" class="inline-icon"></p>
+			</div>
+		</div>
+		<div class="choices-container">
+			<button class="btn-choice" onclick="resetAllFlagsAndGoHome()">
+					<span class="choice-text">初めからやり直す</span>
+					<span class="choice-arrow">▶</span>
+			</button>
+			<div id="abu-rescue-container-02" style="margin-top: 15px;">
+				<div class="abu-fly-wrapper">
+					<span class="abu-hint-arrow left">→</span>
+					<img src="img/horsefly.svg" alt="アブ" id="abu-icon-02" class="abu-flying" title="触ると……？">
+					<span class="abu-hint-arrow right">←</span>
+				</div>
+				<div id="abu-dialogue-02" class="abu-slide-down" style="display: none;">
+					<p class="abu-message">『へへっ、一つ前に戻るでヤンスか？』</p>
+					<button class="btn-choice btn-abu-back" onclick="abuGoBackFromBadEnd()">
+						<span class="choice-text">一つ前の選択肢に戻る</span>
+						<span class="choice-arrow">▶</span>
+					</button>
+				</div>
+			</div>
+		</div>
+		</section>
+
+<!-- ステータスバー -->
+		<div class="status-bar ui-hidden" id="ui-status-bar">
+			<div class="hp-bar">
+				<button class="btn-hp-minus" onclick="changeHP(-1)"><span class="bold-text">－</span></button>
+				<span class="heart-display" id="hp-hearts"></span>
+				<button class="btn-hp-full" onclick="resetHP()">＜補充＞</button>
+				<span class="recovery-count-display" onclick="debugAddRecoveryCount()">[<span id="recovery-num">00</span>]</span>
+			</div>
+			<button class="btn-map" id="btn-map" onclick="openMap()">🗺️ MAP</button>
+		</div>
+
+<!-- フラグエリア -->
+		<div class="flag-section">
+			<div class="flag-grid">
+				<label class="flag-item" onclick="toggleFlag(this)"><input type="checkbox">❖ 01</label>
+				<label class="flag-item" onclick="toggleFlag(this)"><input type="checkbox">❖ 02</label>
+				<label class="flag-item" onclick="toggleFlag(this)"><input type="checkbox">❖ 03</label>
+				<label class="flag-item" onclick="toggleFlag(this)"><input type="checkbox">❖ 04</label>
+				<label class="flag-item" onclick="toggleFlag(this)"><input type="checkbox">❖ 05</label>
+				<label class="flag-item" onclick="toggleFlag(this)"><input type="checkbox">❖ 06</label>
+			</div>
+		</div>
+
+		<footer>&copy; 2026 みぽん(OMIGRU-CIE) / Melting GaaMee (Sample)</footer>
+	</main>
+
+<!-- 館の間取り図 -->
+	<div class="modal-overlay" id="map-modal">
+		<div class="modal-content">
+			<h3>MAP</h3>
+			<table class="fortress-map">
+			<tr><th class="floor-label">4F</th><td colspan="3" class="room-cell">牢獄</td></tr>
+			<tr><th class="floor-label">3F</th><td class="room-cell">詰所</td><td class="room-cell hallway-cell">廊下</td><td class="room-cell">寝所</td></tr>
+			<tr><th class="floor-label">2F</th><td colspan="3" class="room-cell">会議室</td></tr>
+			<tr><th class="floor-label">1F</th><td colspan="3" class="room-cell">玄関フロア</td></tr>
+			</table>
+			<button class="btn-inline" onclick="closeMap()"><span class="bold-text">×</span> 閉じる</button>
+		</div>
+	</div>
+
+<!-- GAME OVER -->
+	<div class="modal-overlay" id="gameover-modal">
+		<div class="modal-content">
+			<h2>GAME OVER</h2>
+			<p style="margin-bottom: 20px; font-size: 0.9rem;">この世界に留まる事は出来ない<br>力を失ったあなたは<br>目の前が真っ暗になった</p>
+			<button class="btn-gameover-restart" onclick="resetGame()">初めからやり直す</button>
+		</div>
+	</div>
+</div>
+
+<script>
+const MAX_HP = 3;
+let currentHP = MAX_HP;
+let recoveryCount = 0;
+
+function updateHPDisplay() {
+  const display = document.getElementById('hp-hearts');
+  if (display) {
+    if (currentHP > 0) {
+      display.innerHTML = '<i class="fa-solid fa-heart"></i> '.repeat(currentHP);
+    } else {
+      display.innerHTML = '<i class="fa-solid fa-heart-crack"></i> 0';
+      const goModal = document.getElementById('gameover-modal');
+      if (goModal) goModal.classList.add('active');
+    }
+  }
+}
+
+function updateRecoveryDisplay() {
+  const numEl = document.getElementById('recovery-num');
+  if (numEl) {
+    numEl.textContent = recoveryCount >= 14 ? '??' : String(recoveryCount).padStart(2, '0');
+  }
+}
+
+function resetParagraphPages(targetSection) {
+  const container = targetSection.querySelector('.paged-text-container');
+  if (!container) return;
+  container.scrollTop = 0;
+  const pages = container.querySelectorAll('.page-content');
+  if (pages.length === 0) return;
+  pages.forEach((p, index) => p.classList.toggle('active', index === 0));
+  const indicator = container.querySelector('.page-indicator');
+  if (indicator) indicator.textContent = `1/${pages.length}`;
+  updatePageGlow(container);
+}
+
+function changeHP(amount) {
+  currentHP = Math.max(0, currentHP + amount);
+  updateHPDisplay();
+}
+
+function resetHP() {
+  currentHP = MAX_HP;
+  recoveryCount++;
+  updateHPDisplay();
+  updateRecoveryDisplay();
+}
+
+function debugAddRecoveryCount() {
+  recoveryCount++;
+  updateRecoveryDisplay();
+}
+
+function clearAllFlags() {
+  document.querySelectorAll('.flag-item').forEach(el => {
+    el.classList.remove('checked');
+    const input = el.querySelector('input');
+    if (input) input.checked = false;
+  });
+}
+
+function resetAllFlagsAndGoHome() {
+  clearAllFlags();
+  recoveryCount = 0;
+  updateRecoveryDisplay();
+  goToParagraph('p-0');
+}
+
+function resetGame() {
+  const goModal = document.getElementById('gameover-modal');
+  if (goModal) goModal.classList.remove('active');
+  resetHP();
+  recoveryCount = 0;
+  updateRecoveryDisplay();
+  clearAllFlags();
+  goToParagraph('p-0');
+}
+
+function openMap() {
+  const mapModal = document.getElementById('map-modal');
+  if (mapModal) mapModal.classList.add('active');
+}
+
+function closeMap() {
+  const mapModal = document.getElementById('map-modal');
+  if (mapModal) mapModal.classList.remove('active');
+}
+
+function goToParagraph(paragraphId) {
+  const gameContainer = document.getElementById('game-container');
+  if (gameContainer) {
+    gameContainer.classList.toggle('badend-mode', paragraphId.includes('badend'));
+  }
+
+  document.querySelectorAll('section.paragraph').forEach(sec => sec.classList.remove('active'));
+
+  const targetSection = document.getElementById(paragraphId);
+  if (targetSection) {
+    targetSection.classList.add('active');
+    window.scrollTo(0, 0);
+    resetParagraphPages(targetSection);
+
+    const mainEl = document.querySelector('main');
+    if (mainEl) mainEl.scrollTop = 0;
+
+    const chapter = targetSection.getAttribute('data-chapter');
+    const statusBarEl = document.getElementById('ui-status-bar');
+    if (statusBarEl) {
+      statusBarEl.classList.toggle('ui-hidden', chapter === '0');
+    }
+
+    const btnMap = document.getElementById('btn-map');
+    if (btnMap) {
+      btnMap.disabled = (targetSection.getAttribute('data-allow-map') !== 'true');
+    }
+
+    if (paragraphId.includes('badend')) {
+      const abuSlide = targetSection.querySelector('.abu-slide-down');
+      if (abuSlide) abuSlide.style.display = 'none';
+      const abuIcon = targetSection.querySelector('.abu-flying');
+      if (abuIcon) abuIcon.classList.remove('stopped');
+    }
+  }
+}
+
+function goToParagraphWithEffect(paragraphId, effectClassName, duration = 600) {
+  const gameContainer = document.getElementById('game-container');
+  if (!gameContainer) {
+    goToParagraph(paragraphId);
+    return;
+  }
+  if (effectClassName) gameContainer.classList.add(effectClassName);
+  setTimeout(() => goToParagraph(paragraphId), duration / 2);
+  setTimeout(() => {
+    if (effectClassName) gameContainer.classList.remove(effectClassName);
+  }, duration);
+}
+
+function goToBadEnd(badendId, effect, duration, fromId) {
+  if (fromId) {
+    sessionStorage.removeItem('abu_return_target');
+    sessionStorage.setItem('abu_return_target', fromId);
+  }
+  const gameContainer = document.getElementById('game-container');
+  if (!gameContainer) {
+    goToParagraph(badendId);
+    return;
+  }
+  gameContainer.classList.add('badend-mode');
+  const animEffect = effect || 'effect-blackout';
+  gameContainer.classList.add(animEffect);
+  const animDuration = duration || 600;
+  setTimeout(() => goToParagraph(badendId), animDuration / 2);
+  setTimeout(() => gameContainer.classList.remove(animEffect), animDuration);
+}
+
+document.addEventListener('click', (e) => {
+  const icon = e.target.closest('.abu-flying');
+  if (icon) {
+    const num = icon.id.replace('abu-icon-', '');
+    const section = icon.closest('section.paragraph');
+    const dialogue = section ? section.querySelector('#abu-dialogue-' + num) : document.getElementById('abu-dialogue-' + num);
+    if (dialogue) {
+      icon.classList.add('stopped');
+      dialogue.style.display = 'block';
+    }
+  }
+});
+
+function abuGoBackFromBadEnd() {
+  const targetId = sessionStorage.getItem('abu_return_target');
+  document.querySelectorAll('.abu-slide-down').forEach(el => (el.style.display = 'none'));
+  document.querySelectorAll('.abu-flying').forEach(el => el.classList.remove('stopped'));
+  const gameContainer = document.getElementById('game-container');
+  if (gameContainer) gameContainer.classList.remove('effect-blackout', 'effect-whiteout', 'badend-mode');
+  if (targetId) {
+    goToParagraph(targetId);
+  } else {
+    alert('戻る場所が見つからないでヤンス…！');
+  }
+}
+
+function updatePageGlow(container) {
+  const pages = container.querySelectorAll('.page-content');
+  const activePage = container.querySelector('.page-content.active');
+  if (!activePage) return;
+  const currentIndex = Array.from(pages).indexOf(activePage);
+  const totalPages = pages.length;
+
+  const prevBtn = container.querySelector('.btn-prev');
+  const nextBtn = container.querySelector('.btn-next');
+  const leftArrow = container.querySelector('.left-arrow');
+  const rightArrow = container.querySelector('.right-arrow');
+
+  const hasPrev = currentIndex > 0;
+  if (prevBtn) {
+    prevBtn.disabled = !hasPrev;
+    prevBtn.classList.toggle('glow-prev', hasPrev);
+  }
+  if (leftArrow) leftArrow.classList.toggle('active-arrow', hasPrev);
+
+  const hasNext = currentIndex < totalPages - 1;
+  if (nextBtn) {
+    nextBtn.disabled = !hasNext;
+    nextBtn.classList.toggle('glow-next', hasNext);
+  }
+  if (rightArrow) rightArrow.classList.toggle('active-arrow', hasNext);
+}
+
+function changePage(button, direction) {
+  const container = button.closest('.paged-text-container');
+  const wrapper = container.querySelector('.page-content-wrapper');
+  const pages = container.querySelectorAll('.page-content');
+  const activePage = container.querySelector('.page-content.active');
+  if (!activePage) return;
+
+  const currentIndex = Array.from(pages).indexOf(activePage);
+  const newIndex = currentIndex + direction;
+  if (newIndex < 0 || newIndex >= pages.length) return;
+
+  activePage.classList.remove('active');
+  pages[newIndex].classList.add('active');
+
+  if (wrapper) {
+    wrapper.style.transform = `translateX(${newIndex * -103.5}%)`;
+  }
+
+  const mainEl = document.querySelector('main');
+  if (mainEl) mainEl.scrollTop = 0;
+  container.scrollTop = 0;
+  pages[newIndex].scrollTop = 0;
+
+  const indicator = container.querySelector('.page-indicator');
+  if (indicator) indicator.textContent = `${newIndex + 1}/${pages.length}`;
+
+  updatePageGlow(container);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll('.paged-text-container').forEach(container => {
+    const pages = container.querySelectorAll('.page-content');
+    if (pages.length > 1) {
+      if (!container.querySelector('.page-content-wrapper')) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'page-content-wrapper';
+        const controls = container.querySelector('.page-controls');
+        pages.forEach(page => wrapper.appendChild(page));
+        if (controls) container.insertBefore(wrapper, controls);
+        else container.appendChild(wrapper);
+      }
+      if (!container.querySelector('.left-arrow')) {
+        const leftArrow = document.createElement('button');
+        leftArrow.type = 'button';
+        leftArrow.className = 'page-side-arrow left-arrow';
+        leftArrow.innerHTML = '◀';
+        leftArrow.onclick = function() { changePage(this, -1); };
+        container.appendChild(leftArrow);
+      }
+      if (!container.querySelector('.right-arrow')) {
+        const rightArrow = document.createElement('button');
+        rightArrow.type = 'button';
+        rightArrow.className = 'page-side-arrow right-arrow';
+        rightArrow.innerHTML = '▶';
+        rightArrow.onclick = function() { changePage(this, 1); };
+        container.appendChild(rightArrow);
+      }
+    }
+    updatePageGlow(container);
+  });
+  updateHPDisplay();
+  updateRecoveryDisplay();
+});
+
+function toggleFlag(element) {
+  const checkbox = element.querySelector('input');
+  if (checkbox) {
+    checkbox.checked = !checkbox.checked;
+    element.classList.toggle('checked', checkbox.checked);
+  }
+}
+
+function goToBookmark(paragraphId) {
+  const targetParagraph = document.getElementById(paragraphId);
+  if (targetParagraph) {
+    targetParagraph.querySelectorAll('.page-content').forEach((page, index) => {
+      page.classList.toggle('active', index === 0);
+    });
+  }
+  goToParagraph(paragraphId);
+  updateHPDisplay();
+  updateRecoveryDisplay();
+}
+</script>
+</body>
+</html>
